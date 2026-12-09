@@ -1,0 +1,23 @@
+{
+  "name": "opengestalt",
+  "version": "0.1.0",
+  "description": "Gestalt-RL closed-loop visual design harness — with SwiftUI token export, native screenshot comparison, and portfolio 4.3 differentiation guard.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "files": [
+    "skills/",
+    "community/",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Heoooooon/opengestalt.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

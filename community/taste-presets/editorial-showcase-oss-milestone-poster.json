@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "gestalt-community-taste-v1",
+  "presetId": "editorial-showcase-oss-milestone-poster",
+  "generatedAt": "2026-12-05",
+  "upstreamRepo": "minpeter/opengestalt",
+  "domainProfiles": {
+    "telemetry-dashboard": "product-ui",
+    "oss-milestone-poster": "editorial-showcase"
+  },
+  "profiles": {
+    "editorial-showcase": {
+      "sampleChoices": 1,
+      "likedSamples": 4,
+      "rejectedSamples": 0,
+      "likedCentroid10D": [
+        0.578,
+        0.227,
+        0.315,
+        0.189,
+        1.307,
+        0.273,
+        0.663,
+        0.802,
+        0.73,
+        0.282
+      ],
+      "rejectedCentroid10D": null,
+      "preferredQuadrants": {
+        "balanced-editorial": 2,
+        "stark-monochrome-light": 1,
+        "warm-single-hue-risk": 1
+      },
+      "avoidedQuadrants": {},
+      "preferredTopologies": {
+        "editorial-split": 2,
+        "full-bleed-poster": 1,
+        "typo-object-interleave": 1
+      },
+      "avoidedTopologies": {},
+      "likedTraits": [],
+      "bannedTraits": []
+    }
+  },
+  "generalizedLessons": [
+    {
+      "domain": "oss-milestone-poster",
+      "kind": "verified-craft-anchor",
+      "deltaReward": 28.7,
+      "rule": "In oss-milestone-poster, stark-monochrome-light candidate \"c3_first_30_hours\" achieved R=92.2 with domFloorPass=true."
+    }
+  ]
+}
