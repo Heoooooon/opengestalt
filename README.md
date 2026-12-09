@@ -1,9 +1,14 @@
 ![OpenGestalt — 12 Autonomous Multi-Domain Visual Worlds](docs/assets/hero-banner.png)
 
-# OpenGestalt (v4.7)
+# OpenGestalt (v4.9 — SwiftUI Bridge & Portfolio Guard)
 
-**Closed-loop Reinforcement Learning (RL) design harness for coding agents — across HTML, React (`.jsx`/`.tsx`), Presentation Decks, Brand Guidelines, Full-Page Websites, Live URLs, and Motion UI.**  
-Zero npm dependencies. **Context-Aware Evaluation Profiles (`editorial-showcase` | `product-ui` | `system-polish`)** + **Deck & Brand 10D Manifolds, 9-Lineage Reference Roulette & Anti-Corner-Stamp Slop Guards (v4.6)** + **Precision Image/Video/Hover `--steal-dna`, Executable Taste Canvas (`--canvas-out`, `--check-canvas`) & Stage 1 `--taste-canvas` Auto-Injection (v4.7)** + **Inline Human Branching Checkpoints (`--checkpoint` + `ask_question` + `--record-choice`)** + **Evolving Local Taste Profile (`~/.config/gestalt/taste-profile.json`)** + **Opt-In Privacy-Audited Upstream Contributions (`--prepare-contribution`)** + **Deshadowed Alpha Cutouts (`--cutout --trim --deshadow`)** + **Multi-Critic Ensemble Jury (`--critics`)** + 3-Speed Continual Learning (`--distill`).
+> Maintained at [`Heoooooon/opengestalt`](https://github.com/Heoooooon/opengestalt) — continued under the MIT License from [`minpeter/opengestalt`](https://github.com/minpeter/opengestalt) (`3391b1a`).
+
+**Closed-loop Reinforcement Learning (RL) design harness for coding agents — across HTML, React (`.jsx`/`.tsx`), SwiftUI native iOS apps, Presentation Decks, Brand Guidelines, Full-Page Websites, Live URLs, and Motion UI.**  
+Zero npm dependencies. Builds on v4.8 Adaptive Platform-UX Rubrics (`--auto-rubric`), Context-Aware Evaluation Profiles (`editorial-showcase` | `product-ui` | `system-polish`), Executable Taste Canvas (`--steal-dna --canvas-out`), Inline Human Branching Checkpoints (`--checkpoint` + `--record-choice`), and Multi-Critic Ensemble Jury with **three native iOS & multi-app portfolio capabilities (v4.9)**:
+- **`--export-swiftui`** — Extracts `:root` CSS tokens / Taste Canvas / JSON `organTokens` into compilable Swift 5.9 / iOS 17 SwiftUI design tokens (with WCAG contrast audit + optional `--forgekit` `ForgeTheme` / `ForgeStylePack` adapters).
+- **`--compare-native`** — Pure-Node visual fidelity comparator between an approved HTML prototype render PNG and a real iOS Simulator / device capture PNG (polarity check, chroma-weighted OKLab palette distance, baseline-centered 64-bit dHash, Sobel edge-grid Pearson correlation, safe-area cropping, regional luminance drift, and optional 3-panel diff heatmap PNG).
+- **`--portfolio-guard`** — Cross-app visual differentiation guard (App Store Guideline 4.3 & 4th-order mode-collapse protection) that scans an entire directory of shipped icons or screenshots, detects perceptual dHash / OKLab palette / edge-grid layout collisions, runs a 60×60 home-screen icon legibility audit, and outputs actionable differentiation advice.
 
 > Most "anti-slop" design prompts fail because they trade **1st-Order AI Slop** (purple dark-mode SaaS cards) for **2nd-Order AI Slop** (warm cream paper + `Instrument Serif` + vermilion + fake receipts or Fake-Swiss corner-stamp telemetry), **3rd-Order AI Slop** (clean Swiss-grid `Header → Title → Box → 01/02/03 → Footer` wireframes), **4th-Order AI Slop** (RL mode collapse into a single critic-favored aesthetic or repetitive 2-column split across projects), or **"Busy AF" Scope Bloat** (`Contra D6.3` over-design & broken mobile reflow).  
 > **OpenGestalt v4.7** replaces single-shot prompt vibes with a measurable closed-loop RL engine that climbs empirically toward real **Human-Pro** design distributions across radically distinct visual worlds, decks, brand systems, and spatial topologies (`Tail-Escape 91/100` across all 12 gallery worlds above).
@@ -88,12 +93,12 @@ OpenGestalt v4.7 combines five zero-dependency engineering pillars so agents abs
 
 ### Option 1 — Install via `skills` CLI
 ```bash
-npx skills add minpeter/opengestalt
+npx skills add Heoooooon/opengestalt
 ```
 
 ### Option 2 — Cross-Harness Bootstrap (Claude Code / Codex / Gemini / Agents / T3 Code)
 ```bash
-git clone https://github.com/minpeter/opengestalt.git
+git clone https://github.com/Heoooooon/opengestalt.git
 
 # Preview what will be linked without modifying disk:
 node opengestalt/skills/gestalt-send/scripts/gestalt-rl.mjs --install-skills --dry-run
@@ -227,6 +232,26 @@ node skills/gestalt-send/scripts/gestalt-rl.mjs \
 node skills/gestalt-send/scripts/gestalt-rl.mjs \
   --prepare-contribution --profile product-ui --domain telemetry-dashboard \
   --out .gestalt/<slug>/contribution [--apply-to-repo /path/to/opengestalt]
+
+# 10. SwiftUI Token Export & Native Simulator Fidelity Verification (v4.9 — zero Chrome, pure Node.js)
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --export-swiftui .gestalt/<slug>/epoch-0/variants/winner.html \
+  --name AppDesign [--forgekit] --out Sources/Design/AppDesignTokens.swift
+
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --compare-native \
+  --prototype .gestalt/<slug>/epoch-0/renders/winner.png \
+  --native screenshots/simulator-home.png \
+  --diff-out .gestalt/<slug>/native-diff.png \
+  --out .gestalt/<slug>/native-compare.json --strict
+
+# 11. Portfolio-Wide Visual Differentiation Guard — App Store 4.3 & Mode-Collapse Prevention (v4.9)
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --portfolio-guard \
+  --candidate .gestalt/<slug>/epoch-0/renders \
+  --portfolio ./apps \
+  --exclude <current-app-slug> \
+  --out .gestalt/<slug>/portfolio-guard.json --strict
 ```
 
 ---
@@ -256,6 +281,6 @@ node skills/gestalt-send/scripts/gestalt-rl.mjs \
 
 ## License
 
-[MIT](LICENSE) © 2026 minpeter
+[MIT](LICENSE) © 2026 minpeter, © 2026 Heoooooon
 
 The reference images in `evals/` are third-party work kept for evaluation only and are not covered by the MIT license; see [`evals/gestalt-live-2026-12/README.md`](evals/gestalt-live-2026-12/README.md#rights).

@@ -22,6 +22,9 @@
  *   node gestalt-rl.mjs --advantage <score.json> [--critic <c1.json> ...] [--critics <c1.json> <c2.json> ...] [--dom <dom-audit.json>] [--motion <motion-audit.json>] [--variants <variantsDir>] --renders <rendersDir> --out <epochDir> [--history rl-history.json] [--epoch 0]
  *   node gestalt-rl.mjs --squint <rendersDir | images...> --out <squint.png>
  *   node gestalt-rl.mjs --distill <runDir> [--playbook <playbook.json>] [--trajectories <trajectories.jsonl>] [--domain <domain>]
+ *   node gestalt-rl.mjs --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]
+ *   node gestalt-rl.mjs --compare-native --prototype <proto.png> --native <sim.png> [--out <report.json>] [--diff-out <diff.png>] [--min-score 65] [--max-palette-delta 45] [--no-ignore-safe-areas] [--strict]
+ *   node gestalt-rl.mjs --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict]
  */
 
 import fs from 'node:fs';
@@ -35,6 +38,12 @@ import https from 'node:https';
 import Module from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
+import {
+  compareNativeCapture,
+  extractSwiftUITokens,
+  renderSwiftUITokensCode,
+} from './lib/swiftui-bridge.mjs';
+import { runPortfolioGuard } from './lib/portfolio-guard.mjs';
 
 const argv = process.argv.slice(2);
 const ANCHOR_PATH = path.join(import.meta.dirname, 'human-pro-anchor.json');
@@ -14361,7 +14370,7 @@ function cmdPrepareContribution() {
   const outDir = path.resolve(getFlag('--out', path.join(process.cwd(), '.gestalt', 'contribution')));
   const filterProfile = getFlag('--profile', null);
   const filterDomain = getFlag('--domain', null);
-  const upstreamRepo = getFlag('--repo', ANCHOR.tasteProfileDefaults?.upstreamRepo || 'minpeter/opengestalt');
+  const upstreamRepo = getFlag('--repo', ANCHOR.tasteProfileDefaults?.upstreamRepo || 'Heoooooon/opengestalt');
   if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(upstreamRepo)) {
     throw new Error('Expected --repo owner/repository');
   }
@@ -14634,6 +14643,128 @@ function cmdRefSources() {
   );
 }
 
+function cmdExportSwiftUI() {
+  const inputPath = getFlag('--export-swiftui', null) || getFlag('--in', null);
+  if (!inputPath || inputPath === 'true') {
+    throw new Error('Usage: --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]');
+  }
+  const name = getFlag('--name', null);
+  const appearance = getFlag('--appearance', 'auto');
+  const forgekit = argv.includes('--forgekit');
+  const outFlag = getFlag('--out', null);
+  const defaultFormat = (outFlag && outFlag.toLowerCase().endsWith('.json')) ? 'json' : 'swift';
+  const format = String(getFlag('--format', defaultFormat) || defaultFormat).toLowerCase();
+
+  const spec = extractSwiftUITokens(inputPath, { name, appearance });
+  const swiftCode = renderSwiftUITokensCode(spec, { forgekit });
+  const payload = format === 'json'
+    ? JSON.stringify({ ...spec, forgekit, swiftCode }, null, 2) + '\n'
+    : swiftCode;
+
+  if (outFlag) {
+    const absOut = path.resolve(outFlag);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, payload, 'utf8');
+    console.log(
+      JSON.stringify({
+        ok: true,
+        output: absOut,
+        format,
+        typeName: spec.typeName,
+        styleId: spec.styleId,
+        isDark: spec.isDark,
+        surfaceIsMaterial: spec.surfaceIsMaterial,
+        forgekit,
+        colors: {
+          background: spec.colors.background.hex,
+          surface: spec.colors.surface.hex,
+          inkPrimary: spec.colors.inkPrimary.hex,
+          accent: spec.colors.accent.hex,
+          onAccent: spec.colors.onAccent.hex,
+        },
+        wcag: spec.wcag,
+      }, null, 2)
+    );
+  } else {
+    process.stdout.write(payload);
+  }
+}
+
+function cmdCompareNative() {
+  const pos = getMultiValues('--compare-native');
+  const prototypePath = getFlag('--prototype', null) || pos[0];
+  const nativePath = getFlag('--native', null) || pos[1];
+  if (!prototypePath || !nativePath) {
+    throw new Error('Usage: --compare-native --prototype <proto.png> --native <sim.png> [--out <report.json>] [--diff-out <diff.png>] [--min-score 65] [--max-palette-delta 45] [--no-ignore-safe-areas] [--strict]');
+  }
+  const outFlag = getFlag('--out', null);
+  const diffOut = getFlag('--diff-out', null);
+  const minScoreRaw = getFlag('--min-score', null);
+  const maxPalRaw = getFlag('--max-palette-delta', null);
+  const ignoreSafeAreas = !argv.includes('--no-ignore-safe-areas');
+  const strict = argv.includes('--strict');
+
+  const report = compareNativeCapture(prototypePath, nativePath, {
+    diffOut,
+    ignoreSafeAreas,
+    minScore: minScoreRaw !== null ? Number(minScoreRaw) : undefined,
+    maxPaletteDelta: maxPalRaw !== null ? Number(maxPalRaw) : undefined,
+  });
+
+  if (outFlag) {
+    const absOut = path.resolve(outFlag);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  }
+  console.log(JSON.stringify(report, null, 2));
+  if (strict && !report.pass) {
+    process.exit(1);
+  }
+}
+
+function cmdPortfolioGuard() {
+  const pos = getMultiValues('--portfolio-guard');
+  const candidatePath = getFlag('--candidate', null) || pos[0];
+  const portfolioPath = getFlag('--portfolio', null) || pos[1];
+  if (!candidatePath || !portfolioPath) {
+    throw new Error('Usage: --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict] [--fail-on-warn]');
+  }
+  const kind = getFlag('--kind', 'auto');
+  const exclude = getFlag('--exclude', '');
+  const outFlag = getFlag('--out', null);
+  const strict = argv.includes('--strict');
+  const failOnWarn = argv.includes('--fail-on-warn');
+  const numFlag = (name) => {
+    const v = getFlag(name, null);
+    return v !== null ? Number(v) : undefined;
+  };
+
+  const report = runPortfolioGuard(candidatePath, portfolioPath, {
+    kind,
+    exclude,
+    minDHashDist: numFlag('--min-dhash-dist'),
+    minPaletteDist: numFlag('--min-palette-dist'),
+    maxEdgeSim: numFlag('--max-edge-sim'),
+    warnRisk: numFlag('--warn-risk'),
+    blockRisk: numFlag('--block-risk'),
+    top: numFlag('--top'),
+    maxPerApp: numFlag('--max-per-app'),
+  });
+
+  if (outFlag) {
+    const absOut = path.resolve(outFlag);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  }
+  console.log(JSON.stringify(report, null, 2));
+  if (strict && report.verdict === 'BLOCK') {
+    process.exit(1);
+  }
+  if (failOnWarn && report.verdict !== 'PASS') {
+    process.exit(1);
+  }
+}
+
 (async () => {
   try {
     if (argv.includes('--probe-env')) await cmdProbeEnv();
@@ -14664,6 +14795,9 @@ function cmdRefSources() {
     else if (argv.includes('--taste-canvas')) cmdTasteCanvas();
     else if (argv.includes('--gen-assets')) await cmdGenAssets();
     else if (argv.includes('--studio')) await cmdStudio();
+    else if (argv.includes('--export-swiftui')) cmdExportSwiftUI();
+    else if (argv.includes('--compare-native')) cmdCompareNative();
+    else if (argv.includes('--portfolio-guard')) cmdPortfolioGuard();
     else {
       console.log(`Gestalt-RL v4.8 Engine Usage:
   node gestalt-rl.mjs --probe-env [--cwd <dir>] [--out <env.json>] [--offline] [--no-smoke]
@@ -14682,7 +14816,7 @@ function cmdRefSources() {
   node gestalt-rl.mjs --advantage <score.json> [--critics <c1.json> <c2.json> ...] [--dom <dom-audit.json>] [--motion <motion-audit.json>] [--slop-gate <slop-gate.json>] [--scope <rl-config.json>] [--rubric <eval-rubric.json>] [--profile <evalProfile>] [--feedback <studio-feedback.json>] [--taste <taste-profile.json>] [--variants <variantsDir>] --renders <rendersDir> --out <epochDir> [--history rl-history.json] [--epoch 0]
   node gestalt-rl.mjs --checkpoint <epochDir> [--run <runDir>] [--profile <evalProfile>] [--out <checkpointDir>]
   node gestalt-rl.mjs --record-choice --run <runDir> --epoch <t> [--checkpoint-file <checkpoint.json>] [--pick <id1,id2>] [--reject <id3,id4>] [--pick-approach <a1,a2>] [--reject-approach <a3>] [--hybrid-approach <a1,a2>] [--mix-palette <id>] [--mix-topology <id>] [--note "<text>"] [--profile <evalProfile>] [--domain <domain>] [--tags-like <t1,t2>] [--tags-dislike <t3>] [--taste <taste-profile.json>]
-  node gestalt-rl.mjs --prepare-contribution [--taste <taste-profile.json>] [--playbook <playbook.json>] [--profile <evalProfile>] [--domain <domain>] [--preset-name <slug>] [--repo minpeter/opengestalt] [--apply-to-repo <repoDir>] [--out <dir>]
+  node gestalt-rl.mjs --prepare-contribution [--taste <taste-profile.json>] [--playbook <playbook.json>] [--profile <evalProfile>] [--domain <domain>] [--preset-name <slug>] [--repo Heoooooon/opengestalt] [--apply-to-repo <repoDir>] [--out <dir>]
   node gestalt-rl.mjs --gen-image --prompt "<prompt>" --out <img.png> [--provider auto|<custom>|gemini|openai|fal|together|bfl|grok-cli] [--model <id>] [--size 1536x1024] [--cutout] [--dry-run]
   node gestalt-rl.mjs --install-skills [--source <skillsDir>] [--targets <dir1,dir2>] [--anchors-dir <human-pro-dir>] [--copy] [--force] [--dry-run]
   node gestalt-rl.mjs --cutout <inputImg> --out <output.png> [--mode auto|rembg|canvas] [--tolerance 34] [--feather 2] [--trim] [--deshadow]
@@ -14693,7 +14827,10 @@ function cmdRefSources() {
   node gestalt-rl.mjs --gen-assets <specsDir|spec-report.json> --out <assetsDir> [--provider auto|<custom>] [--model <id>] [--cutout-trim] [--dry-run]
   node gestalt-rl.mjs --studio <runDir> [--port 4173] [--out <studio.html>] [--export-only]
   node gestalt-rl.mjs --squint <rendersDir | images...> --out <squint.png>
-  node gestalt-rl.mjs --distill <runDir> [--playbook <playbook.json>] [--trajectories <trajectories.jsonl>] [--domain <domain>]`);
+  node gestalt-rl.mjs --distill <runDir> [--playbook <playbook.json>] [--trajectories <trajectories.jsonl>] [--domain <domain>]
+  node gestalt-rl.mjs --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]
+  node gestalt-rl.mjs --compare-native --prototype <proto.png> --native <sim.png> [--out <report.json>] [--diff-out <diff.png>] [--min-score 65] [--max-palette-delta 45] [--no-ignore-safe-areas] [--strict]
+  node gestalt-rl.mjs --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict] [--fail-on-warn]`);
       process.exit(1);
     }
   } catch (err) {
