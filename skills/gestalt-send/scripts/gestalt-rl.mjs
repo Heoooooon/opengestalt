@@ -38,12 +38,6 @@ import https from 'node:https';
 import Module from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
-import {
-  compareNativeCapture,
-  extractSwiftUITokens,
-  renderSwiftUITokensCode,
-} from './lib/swiftui-bridge.mjs';
-import { runPortfolioGuard } from './lib/portfolio-guard.mjs';
 
 const argv = process.argv.slice(2);
 const ANCHOR_PATH = path.join(import.meta.dirname, 'human-pro-anchor.json');
@@ -14643,7 +14637,8 @@ function cmdRefSources() {
   );
 }
 
-function cmdExportSwiftUI() {
+async function cmdExportSwiftUI() {
+  const { extractSwiftUITokens, renderSwiftUITokensCode } = await import('./lib/swiftui-bridge.mjs');
   const inputPath = getFlag('--export-swiftui', null) || getFlag('--in', null);
   if (!inputPath || inputPath === 'true') {
     throw new Error('Usage: --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]');
@@ -14690,7 +14685,8 @@ function cmdExportSwiftUI() {
   }
 }
 
-function cmdCompareNative() {
+async function cmdCompareNative() {
+  const { compareNativeCapture } = await import('./lib/swiftui-bridge.mjs');
   const pos = getMultiValues('--compare-native');
   const prototypePath = getFlag('--prototype', null) || pos[0];
   const nativePath = getFlag('--native', null) || pos[1];
@@ -14722,7 +14718,8 @@ function cmdCompareNative() {
   }
 }
 
-function cmdPortfolioGuard() {
+async function cmdPortfolioGuard() {
+  const { runPortfolioGuard } = await import('./lib/portfolio-guard.mjs');
   const pos = getMultiValues('--portfolio-guard');
   const candidatePath = getFlag('--candidate', null) || pos[0];
   const portfolioPath = getFlag('--portfolio', null) || pos[1];
@@ -14795,9 +14792,9 @@ function cmdPortfolioGuard() {
     else if (argv.includes('--taste-canvas')) cmdTasteCanvas();
     else if (argv.includes('--gen-assets')) await cmdGenAssets();
     else if (argv.includes('--studio')) await cmdStudio();
-    else if (argv.includes('--export-swiftui')) cmdExportSwiftUI();
-    else if (argv.includes('--compare-native')) cmdCompareNative();
-    else if (argv.includes('--portfolio-guard')) cmdPortfolioGuard();
+    else if (argv.includes('--export-swiftui')) await cmdExportSwiftUI();
+    else if (argv.includes('--compare-native')) await cmdCompareNative();
+    else if (argv.includes('--portfolio-guard')) await cmdPortfolioGuard();
     else {
       console.log(`Gestalt-RL v4.8 Engine Usage:
   node gestalt-rl.mjs --probe-env [--cwd <dir>] [--out <env.json>] [--offline] [--no-smoke]
