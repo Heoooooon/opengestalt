@@ -1,14 +1,17 @@
 ![OpenGestalt — 12 Autonomous Multi-Domain Visual Worlds](docs/assets/hero-banner.png)
 
-# OpenGestalt (v4.9 — SwiftUI Bridge & Portfolio Guard)
+# OpenGestalt (v4.10 — SwiftUI Bridge, App Icon QA, Proactive Portfolio Whitespace & One-Command Epoch Eval)
 
 > Maintained at [`Heoooooon/opengestalt`](https://github.com/Heoooooon/opengestalt) — continued under the MIT License from [`minpeter/opengestalt`](https://github.com/minpeter/opengestalt) (`3391b1a`).
 
 **Closed-loop Reinforcement Learning (RL) design harness for coding agents — across HTML, React (`.jsx`/`.tsx`), SwiftUI native iOS apps, Presentation Decks, Brand Guidelines, Full-Page Websites, Live URLs, and Motion UI.**  
-Zero npm dependencies. Builds on v4.8 Adaptive Platform-UX Rubrics (`--auto-rubric`), Context-Aware Evaluation Profiles (`editorial-showcase` | `product-ui` | `system-polish`), Executable Taste Canvas (`--steal-dna --canvas-out`), Inline Human Branching Checkpoints (`--checkpoint` + `--record-choice`), and Multi-Critic Ensemble Jury with **three native iOS & multi-app portfolio capabilities (v4.9)**:
-- **`--export-swiftui`** — Extracts `:root` CSS tokens / Taste Canvas / JSON `organTokens` into compilable Swift 5.9 / iOS 17 SwiftUI design tokens (with WCAG contrast audit + optional `--forgekit` `ForgeTheme` / `ForgeStylePack` adapters).
-- **`--compare-native`** — Pure-Node visual fidelity comparator between an approved HTML prototype render PNG and a real iOS Simulator / device capture PNG (polarity check, chroma-weighted OKLab palette distance, baseline-centered 64-bit dHash, Sobel edge-grid Pearson correlation, safe-area cropping, regional luminance drift, and optional 3-panel diff heatmap PNG).
-- **`--portfolio-guard`** — Cross-app visual differentiation guard (App Store Guideline 4.3 & 4th-order mode-collapse protection) that scans an entire directory of shipped icons or screenshots, detects perceptual dHash / OKLab palette / edge-grid layout collisions, runs a 60×60 home-screen icon legibility audit, and outputs actionable differentiation advice.
+Zero npm dependencies. Builds on v4.8 Adaptive Platform-UX Rubrics (`--auto-rubric`), Context-Aware Evaluation Profiles (`editorial-showcase` | `product-ui` | `system-polish`), Executable Taste Canvas (`--steal-dna --canvas-out`), Inline Human Branching Checkpoints (`--checkpoint` + `--record-choice`), and Multi-Critic Ensemble Jury with **native iOS & multi-app production workflow tools (v4.9–v4.10)**:
+- **`--eval-epoch`** *(v4.10)* — One-command Epoch evaluation runner orchestrating `--check-code` → `--render` → `--audit-dom` → `--slop-gate` → `--score` → `--portfolio-guard` → `--checkpoint` into a unified `epoch-report.json`.
+- **`--audit-icon`** *(v4.10)* — Pure-Node iOS App Icon QA auditing App Store resolution/opaque-alpha rules, iOS continuous squircle corner clipping (`|u|^4.6 + |v|^4.6 <= 1`), `60px`/`40px`/`29px` scale legibility, iOS 18+ Tinted monochrome luminance separation, wallpaper rim contrast, optional `--portfolio` 4.3 collision check, and a `900×356` visual contact sheet PNG (`--out-sheet`).
+- **`--portfolio-map` & `--auto-rubric --portfolio`** *(v4.10)* — Proactively scans an existing shipped app portfolio BEFORE Epoch 0 to map dark/light polarity skew and 12-sector hue occupancy, injecting open color corridors and avoid-cluster guardrails directly into Stage 0 `eval-rubric.json` & `rl-config.json`.
+- **`--export-swiftui`** *(v4.9)* — Extracts `:root` CSS tokens / Taste Canvas / JSON `organTokens` into compilable Swift 5.9 / iOS 17 SwiftUI design tokens (with WCAG contrast audit + optional `--forgekit` `ForgeTheme` / `ForgeStylePack` adapters).
+- **`--compare-native`** *(v4.9)* — Pure-Node visual fidelity comparator between an approved HTML prototype render PNG and a real iOS Simulator / device capture PNG (polarity check, chroma-weighted OKLab palette distance, 64-bit dHash, Sobel edge-grid Pearson correlation, safe-area cropping, regional luminance drift, and optional 3-panel diff heatmap PNG).
+- **`--portfolio-guard`** *(v4.9)* — Cross-app visual differentiation guard (App Store Guideline 4.3 & 4th-order mode-collapse protection) scanning shipped icons or screenshots for dHash / OKLab palette / edge-grid layout collisions.
 
 > Most "anti-slop" design prompts fail because they trade **1st-Order AI Slop** (purple dark-mode SaaS cards) for **2nd-Order AI Slop** (warm cream paper + `Instrument Serif` + vermilion + fake receipts or Fake-Swiss corner-stamp telemetry), **3rd-Order AI Slop** (clean Swiss-grid `Header → Title → Box → 01/02/03 → Footer` wireframes), **4th-Order AI Slop** (RL mode collapse into a single critic-favored aesthetic or repetitive 2-column split across projects), or **"Busy AF" Scope Bloat** (`Contra D6.3` over-design & broken mobile reflow).  
 > **OpenGestalt v4.7** replaces single-shot prompt vibes with a measurable closed-loop RL engine that climbs empirically toward real **Human-Pro** design distributions across radically distinct visual worlds, decks, brand systems, and spatial topologies (`Tail-Escape 91/100` across all 12 gallery worlds above).
@@ -245,7 +248,23 @@ node skills/gestalt-send/scripts/gestalt-rl.mjs \
   --diff-out .gestalt/<slug>/native-diff.png \
   --out .gestalt/<slug>/native-compare.json --strict
 
-# 11. Portfolio-Wide Visual Differentiation Guard — App Store 4.3 & Mode-Collapse Prevention (v4.9)
+# 11. Portfolio-Wide Visual Differentiation Guard, Proactive Whitespace Map, App Icon QA & One-Command Epoch Eval (v4.9–v4.10)
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --portfolio-map ./apps --kind both --out .gestalt/<slug>/portfolio-map.json
+
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --auto-rubric --prompt "<app brief>" --platform ios-liquid-glass \
+  --portfolio ./apps --exclude <current-app-slug> \
+  --merge-scope .gestalt/<slug>/rl-config.json --out .gestalt/<slug>/eval-rubric.json
+
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --eval-epoch .gestalt/<slug>/epoch-0 --size 390x844 --strict
+
+node skills/gestalt-send/scripts/gestalt-rl.mjs \
+  --audit-icon Sources/Assets.xcassets/AppIcon.appiconset/Icon-1024.png \
+  --portfolio ./apps --exclude <current-app-slug> \
+  --out-sheet .gestalt/<slug>/icon-audit-sheet.png --strict
+
 node skills/gestalt-send/scripts/gestalt-rl.mjs \
   --portfolio-guard \
   --candidate .gestalt/<slug>/epoch-0/renders \

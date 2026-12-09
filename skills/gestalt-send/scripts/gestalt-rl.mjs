@@ -25,6 +25,9 @@
  *   node gestalt-rl.mjs --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]
  *   node gestalt-rl.mjs --compare-native --prototype <proto.png> --native <sim.png> [--out <report.json>] [--diff-out <diff.png>] [--min-score 65] [--max-palette-delta 45] [--no-ignore-safe-areas] [--strict]
  *   node gestalt-rl.mjs --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict]
+ *   node gestalt-rl.mjs --portfolio-map <portfolioDir> [--kind both|icon|screenshot] [--exclude <slug1,slug2>] [--format json|prompt] [--out <portfolio-map.json>]
+ *   node gestalt-rl.mjs --audit-icon <icon.png|dir> [--portfolio <dir> --exclude <slug>] [--out <icon-audit.json>] [--out-sheet <icon-audit-sheet.png>] [--strict]
+ *   node gestalt-rl.mjs --eval-epoch <epochDir> [--scope <rl-config.json>] [--profile auto|<evalProfile>] [--size WxH] [--multi-view] [--full-page] [--mobile-size 390x844] [--portfolio <dir> --exclude <slug>] [--skip-render] [--skip-dom] [--skip-slop-gate] [--skip-checkpoint] [--out <epoch-report.json>] [--strict]
  */
 
 import fs from 'node:fs';
@@ -1532,7 +1535,7 @@ function synthesizeAdaptiveRubric({
   };
 }
 
-function cmdAutoRubric() {
+async function cmdAutoRubric() {
   const promptText = getFlag('--prompt', '') || getFlag('--auto-rubric', '');
   const format = getFlag('--format', '');
   const evalProfile = getFlag('--profile', 'auto');
@@ -1546,6 +1549,9 @@ function cmdAutoRubric() {
   const scopePath = getFlag('--scope', null);
   const outPath = getFlag('--out', null);
   const mergeScope = getFlag('--merge-scope', null);
+  const portfolioFlag = getFlag('--portfolio', null);
+  const excludeFlag = getFlag('--exclude', '');
+  const portfolioKind = getFlag('--portfolio-kind', 'both');
 
   let rubricOverrides = null;
   if (overridesPath) {
@@ -1601,6 +1607,19 @@ function cmdAutoRubric() {
     };
   }
 
+  let portfolioWhitespace = null;
+  if (portfolioFlag && portfolioFlag !== 'true') {
+    const { analyzePortfolioWhitespace } = await import('./lib/portfolio-map.mjs');
+    portfolioWhitespace = analyzePortfolioWhitespace(portfolioFlag, {
+      kind: portfolioKind,
+      exclude: excludeFlag,
+    });
+    rubric.portfolioWhitespace = portfolioWhitespace;
+    if (portfolioWhitespace.directorPromptBlock) {
+      rubric.directorPortfolioPromptBlock = portfolioWhitespace.directorPromptBlock;
+    }
+  }
+
   if (outPath) {
     const absOut = path.resolve(outPath);
     fs.mkdirSync(path.dirname(absOut), { recursive: true });
@@ -1614,6 +1633,14 @@ function cmdAutoRubric() {
     base.adaptiveRubric = rubric;
     if (rubric.approachExploration) {
       base.approachExploration = rubric.approachExploration;
+    }
+    if (portfolioWhitespace) {
+      base.portfolioGuard = {
+        portfolioRoot: portfolioWhitespace.portfolioRoot,
+        exclude: portfolioWhitespace.excluded,
+        recommendedPolarity: portfolioWhitespace.polarity.recommendedPolarity,
+        openCorridors: portfolioWhitespace.recommendedWhitespace.openCorridors.map((c) => c.name),
+      };
     }
     if (rubric.recommendedMaxWords) {
       if (!base.scopeBudget || typeof base.scopeBudget !== 'object') {
@@ -1629,7 +1656,7 @@ function cmdAutoRubric() {
   }
 
   console.log(
-    `[AUTO-RUBRIC] platform=${rubric.platformFramework} | archetype=${rubric.domainArchetype} | profile=${rubric.evalProfile} | tactile=${rubric.creativeFreedom.allowTactileDepth} | chroma=${rubric.creativeFreedom.allowChromaticField} | richInst=${rubric.creativeFreedom.allowRichInstrumentation}${outPath ? ` -> ${path.resolve(outPath)}` : ''}`
+    `[AUTO-RUBRIC] platform=${rubric.platformFramework} | archetype=${rubric.domainArchetype} | profile=${rubric.evalProfile} | tactile=${rubric.creativeFreedom.allowTactileDepth} | chroma=${rubric.creativeFreedom.allowChromaticField} | richInst=${rubric.creativeFreedom.allowRichInstrumentation}${portfolioWhitespace ? ` | portfolio=${portfolioWhitespace.scannedApps}apps(${portfolioWhitespace.polarity.recommendedPolarity})` : ''}${outPath ? ` -> ${path.resolve(outPath)}` : ''}`
   );
   if (!outPath) console.log(JSON.stringify(rubric, null, 2));
 }
@@ -14762,10 +14789,94 @@ async function cmdPortfolioGuard() {
   }
 }
 
+async function cmdAuditIcon() {
+  const { runIconAudit } = await import('./lib/icon-audit.mjs');
+  const target = getFlag('--audit-icon', null) || getFlag('--in', null);
+  if (!target || target === 'true') {
+    throw new Error('Usage: --audit-icon <icon.png|dir> [--portfolio <dir> --exclude <slug>] [--out <icon-audit.json>] [--out-sheet <icon-audit-sheet.png>] [--strict]');
+  }
+  const portfolio = getFlag('--portfolio', null);
+  const exclude = getFlag('--exclude', '');
+  const outFlag = getFlag('--out', null);
+  const outSheet = getFlag('--out-sheet', null);
+  const strict = argv.includes('--strict');
+
+  const report = runIconAudit(target, {
+    portfolio,
+    exclude,
+    outSheet,
+  });
+
+  if (outFlag) {
+    const absOut = path.resolve(outFlag);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  }
+  console.log(JSON.stringify(report, null, 2));
+  if (strict && !report.pass) {
+    process.exit(1);
+  }
+}
+
+async function cmdPortfolioMap() {
+  const { analyzePortfolioWhitespace } = await import('./lib/portfolio-map.mjs');
+  const portfolioDir = getFlag('--portfolio-map', null) || getFlag('--portfolio', null);
+  if (!portfolioDir || portfolioDir === 'true') {
+    throw new Error('Usage: --portfolio-map <portfolioDir> [--kind both|icon|screenshot] [--exclude <slug1,slug2>] [--format json|prompt] [--out <file>]');
+  }
+  const kind = getFlag('--kind', 'both');
+  const exclude = getFlag('--exclude', '');
+  const format = String(getFlag('--format', 'json') || 'json').toLowerCase();
+  const outFlag = getFlag('--out', null);
+
+  const report = analyzePortfolioWhitespace(portfolioDir, { kind, exclude });
+  const rendered = format === 'prompt'
+    ? (report.directorPromptBlock || '[No portfolio assets found]')
+    : JSON.stringify(report, null, 2);
+
+  if (outFlag) {
+    const absOut = path.resolve(outFlag);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, rendered + '\n', 'utf8');
+  }
+  console.log(rendered);
+}
+
+async function cmdEvalEpoch() {
+  const { runEvalEpoch } = await import('./lib/eval-epoch.mjs');
+  const epochDir = getFlag('--eval-epoch', null);
+  if (!epochDir || epochDir === 'true') {
+    throw new Error('Usage: --eval-epoch <epochDir> [--scope <rl-config.json>] [--profile auto|<evalProfile>] [--size WxH] [--multi-view] [--full-page] [--mobile-size 390x844] [--portfolio <dir> --exclude <slug>] [--skip-check-code] [--skip-render] [--skip-dom] [--skip-slop-gate] [--skip-checkpoint] [--out <epoch-report.json>] [--strict]');
+  }
+  const strict = argv.includes('--strict');
+  const { report } = runEvalEpoch(epochDir, {
+    enginePath: path.join(import.meta.dirname, 'gestalt-rl.mjs'),
+    scope: getFlag('--scope', null),
+    profile: getFlag('--profile', 'auto'),
+    size: getFlag('--size', null),
+    multiView: argv.includes('--multi-view'),
+    fullPage: argv.includes('--full-page'),
+    mobileSize: getFlag('--mobile-size', null),
+    waitMs: getFlag('--wait-ms', null),
+    portfolio: getFlag('--portfolio', null),
+    exclude: getFlag('--exclude', ''),
+    skipCheckCode: argv.includes('--skip-check-code'),
+    skipRender: argv.includes('--skip-render'),
+    skipDom: argv.includes('--skip-dom'),
+    skipSlopGate: argv.includes('--skip-slop-gate'),
+    skipCheckpoint: argv.includes('--skip-checkpoint'),
+    out: getFlag('--out', null),
+  });
+  console.log(JSON.stringify(report, null, 2));
+  if (strict && !report.overallPass) {
+    process.exit(1);
+  }
+}
+
 (async () => {
   try {
     if (argv.includes('--probe-env')) await cmdProbeEnv();
-    else if (argv.includes('--auto-rubric')) cmdAutoRubric();
+    else if (argv.includes('--auto-rubric')) await cmdAutoRubric();
     else if (argv.includes('--ref-sources')) cmdRefSources();
     else if (argv.includes('--install-skills')) cmdInstallSkills();
     else if (argv.includes('--validate-spec')) cmdValidateSpec();
@@ -14795,10 +14906,13 @@ async function cmdPortfolioGuard() {
     else if (argv.includes('--export-swiftui')) await cmdExportSwiftUI();
     else if (argv.includes('--compare-native')) await cmdCompareNative();
     else if (argv.includes('--portfolio-guard')) await cmdPortfolioGuard();
+    else if (argv.includes('--portfolio-map')) await cmdPortfolioMap();
+    else if (argv.includes('--audit-icon')) await cmdAuditIcon();
+    else if (argv.includes('--eval-epoch')) await cmdEvalEpoch();
     else {
-      console.log(`Gestalt-RL v4.8 Engine Usage:
+      console.log(`Gestalt-RL v4.10 Engine Usage:
   node gestalt-rl.mjs --probe-env [--cwd <dir>] [--out <env.json>] [--offline] [--no-smoke]
-  node gestalt-rl.mjs --auto-rubric --prompt "<prompt>" [--format <fmt>] [--profile auto|editorial-showcase|product-ui|system-polish] [--platform auto|ios-liquid-glass|android-material-3|desktop-pro-tool|instrument-console|web-editorial-launch|presentation-deck|brand-guidelines] [--domain-axis "<label>::<criteria>"] [--approaches <a1,a2,a3>] [--min-approaches <N>] [--rubric-overrides <overrides.json>] [--scope <rl-config.json>] [--merge-scope <rl-config.json>] [--out <eval-rubric.json>]
+  node gestalt-rl.mjs --auto-rubric --prompt "<prompt>" [--format <fmt>] [--profile auto|editorial-showcase|product-ui|system-polish] [--platform auto|ios-liquid-glass|android-material-3|desktop-pro-tool|instrument-console|web-editorial-launch|presentation-deck|brand-guidelines] [--portfolio <dir> --exclude <slug>] [--domain-axis "<label>::<criteria>"] [--approaches <a1,a2,a3>] [--min-approaches <N>] [--rubric-overrides <overrides.json>] [--scope <rl-config.json>] [--merge-scope <rl-config.json>] [--out <eval-rubric.json>]
   node gestalt-rl.mjs --validate-spec <specFileOrDir> [--scope <rl-config.json>] [--rubric <eval-rubric.json>] [--profile editorial-showcase|product-ui|system-polish] [--taste <taste-profile.json>] [--taste-canvas <dir|index.html>] [--select-top <N>] [--min-approaches <N>] [--require-approach-diversity] [--out <spec-report.json>]
   node gestalt-rl.mjs --taste-canvas <dir|index.html> [--format json|prompt] [--out <file>]
   node gestalt-rl.mjs --check-code <file1|dir> [file2 ...] [--scope <rl-config.json>] [--rubric <eval-rubric.json>] [--profile <evalProfile>] [--strict-ux]
@@ -14827,7 +14941,10 @@ async function cmdPortfolioGuard() {
   node gestalt-rl.mjs --distill <runDir> [--playbook <playbook.json>] [--trajectories <trajectories.jsonl>] [--domain <domain>]
   node gestalt-rl.mjs --export-swiftui <design.html|taste-canvas|tokens.json> [--name <TypeName>] [--forgekit] [--appearance auto|dark|light] [--format swift|json] [--out <Tokens.swift>]
   node gestalt-rl.mjs --compare-native --prototype <proto.png> --native <sim.png> [--out <report.json>] [--diff-out <diff.png>] [--min-score 65] [--max-palette-delta 45] [--no-ignore-safe-areas] [--strict]
-  node gestalt-rl.mjs --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict] [--fail-on-warn]`);
+  node gestalt-rl.mjs --portfolio-guard --candidate <png-or-dir> --portfolio <dir> [--kind auto|icon|screenshot] [--exclude <slug1,slug2>] [--min-dhash-dist 6] [--min-palette-dist 14] [--max-edge-sim 0.82] [--top 5] [--max-per-app 3] [--out <report.json>] [--strict] [--fail-on-warn]
+  node gestalt-rl.mjs --portfolio-map <portfolioDir> [--kind both|icon|screenshot] [--exclude <slug1,slug2>] [--format json|prompt] [--out <portfolio-map.json>]
+  node gestalt-rl.mjs --audit-icon <icon.png|dir> [--portfolio <dir> --exclude <slug>] [--out <icon-audit.json>] [--out-sheet <icon-audit-sheet.png>] [--strict]
+  node gestalt-rl.mjs --eval-epoch <epochDir> [--scope <rl-config.json>] [--profile auto|<evalProfile>] [--size WxH] [--multi-view] [--full-page] [--mobile-size 390x844] [--portfolio <dir> --exclude <slug>] [--skip-check-code] [--skip-render] [--skip-dom] [--skip-slop-gate] [--skip-checkpoint] [--out <epoch-report.json>] [--strict]`);
       process.exit(1);
     }
   } catch (err) {

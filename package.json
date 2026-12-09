@@ -1,7 +1,7 @@
 {
   "name": "opengestalt",
-  "version": "0.1.0",
-  "description": "Gestalt-RL closed-loop visual design harness — with SwiftUI token export, native screenshot comparison, and portfolio 4.3 differentiation guard.",
+  "version": "0.2.0",
+  "description": "Gestalt-RL closed-loop visual design harness — with SwiftUI bridge, App Icon QA, proactive portfolio whitespace map, 4.3 guard, and one-command epoch evaluation.",
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/*.test.mjs"
